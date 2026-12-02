@@ -13,7 +13,7 @@
 - Check formatting: `cargo fmt --check`
 - Run Clippy: `cargo clippy --all-targets --all-features`
 
-There are currently no test functions or integration-test targets. `cargo test` therefore reports 0 tests. The repository currently has an existing `AppError::InternalServerError` dead-code warning, so `cargo clippy -- -D warnings` does not pass at present. Use the non-strict Clippy command for the baseline.
+There is a unit test for request-log OS detection, but no integration-test targets. The repository currently has an existing `AppError::InternalServerError` dead-code warning, so `cargo clippy -- -D warnings` does not pass at present. Use the non-strict Clippy command for the baseline.
 
 ## Application architecture
 
@@ -27,7 +27,7 @@ This is a small Axum HTTP binary, not a library crate.
   - `controller.rs` contains async request handlers.
   - `model.rs` contains response types serialized by Serde.
 - `src/error.rs` defines the Axum response mapping for application errors.
-- `src/middlewares/` contains cross-cutting Axum middleware. The request logger is applied to the application router in `src/main.rs` and appends method/type, path, status, and elapsed time to `logs/requests.log`. The router also uses `tower-http` compression, negotiating gzip when clients send `Accept-Encoding: gzip`.
+- `src/middlewares/` contains cross-cutting Axum middleware. The request logger and its `LogEntry` formatter are kept in separate modules; it appends method, path, client IP, inferred OS, status, and elapsed time to `logs/requests.log`. `main.rs` enables socket peer information for client IP logging. The router also uses `tower-http` compression, negotiating gzip when clients send `Accept-Encoding: gzip`.
 - `src/migrations/` is a placeholder and is not yet an implementation area.
 
 The shared state has type `Arc<AppState>` and is attached with `with_state` in `main.rs`. Feature routers should follow the established `Router<Arc<AppState>>` pattern.

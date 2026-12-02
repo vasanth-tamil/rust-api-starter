@@ -1,4 +1,5 @@
 use axum::middleware;
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Instant;
 use tokio::net::TcpListener;
@@ -25,11 +26,18 @@ async fn main() {
 
     let app = routes::router()
         .layer(CompressionLayer::new())
-        .layer(middleware::from_fn(middlewares::request_logger))
+        .layer(middleware::from_fn(
+            middlewares::request_logger::request_logger,
+        ))
         .with_state(state);
 
     let listener = TcpListener::bind(&addr).await.unwrap();
     println!("Listening on http://{}", addr);
 
-    axum::serve(listener, app).await.unwrap();
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .await
+    .unwrap();
 }
