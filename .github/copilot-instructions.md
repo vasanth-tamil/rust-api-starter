@@ -21,7 +21,7 @@ This is a small Axum HTTP binary, not a library crate.
 
 - `src/main.rs` loads `.env` with `dotenvy`, creates `AppState`, applies cross-cutting middleware to the router, binds a Tokio `TcpListener`, and starts `axum::serve`.
 - `src/app/` contains shared application state. `AppState` is currently a startup `Instant` used for uptime reporting.
-- `src/routes/` assembles feature routers into versioned API groups. Add new versioned endpoints to the appropriate group router.
+- `src/routes/` composes versioned API groups. Keep each API version's route aggregation in `src/routes/v1/routes.rs` or `src/routes/v2/routes.rs`; the top-level router mounts them under `/api/v1` and `/api/v2`.
 - `src/features/` is the feature-module boundary. The health feature is the current complete vertical slice:
   - `route.rs` defines feature-relative paths and attaches handlers.
   - `controller.rs` contains async request handlers.
@@ -37,7 +37,7 @@ The shared state has type `Arc<AppState>` and is attached with `with_state` in `
 - The health endpoint is `GET /api/v1/health`; its feature route remains `/health` relative to the `/api/v1` group.
 - It returns JSON with `status: "ok"` and a process uptime in whole seconds:
   `{"status":"ok","uptime_seconds":...}`
-- Unknown routes within `/api/v1` use the health router fallback handler and should return the centralized `AppError::NotFound` response.
+- Unknown routes, including paths outside the versioned API groups, should return the centralized `AppError::NotFound` response.
 - Success handlers return Axum `IntoResponse`; errors return `AppError`.
 - JSON response bodies use Serde `Serialize` structs from the relevant feature model.
 - HTTP status and JSON error shape are centralized in `AppError::into_response`. Preserve the existing `status_code`/`message` JSON shape for errors.
