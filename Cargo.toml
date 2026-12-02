@@ -11,5 +11,5 @@ tokio = { version = "1.40", features = ["fs", "io-util", "macros", "rt-multi-thr
 dotenvy = "0.15"
 thiserror = "2.0"
 tracing = "0.1"
-sqlx = "0.8"
+sqlx = { version = "0.8", features = ["macros", "runtime-tokio", "sqlite"] }
 tower-http = { version = "0.6", features = ["compression-gzip"] }

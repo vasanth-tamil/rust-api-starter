@@ -1,4 +1,5 @@
 use axum::middleware;
+use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Instant;
@@ -22,7 +23,20 @@ async fn main() {
 
     let state = Arc::new(AppState {
         start_time: Instant::now(),
+        db: SqlitePoolOptions::new()
+            .max_connections(5)
+            .connect_with(
+                SqliteConnectOptions::new()
+                    .filename("todos.db")
+                    .create_if_missing(true),
+            )
+            .await
+            .expect("failed to connect to SQLite database"),
     });
+
+    migrations::run(&state.db)
+        .await
+        .expect("failed to initialize SQLite schema");
 
     let app = routes::router()
         .layer(CompressionLayer::new())

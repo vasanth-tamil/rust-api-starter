@@ -13,28 +13,29 @@
 - Check formatting: `cargo fmt --check`
 - Run Clippy: `cargo clippy --all-targets --all-features`
 
-There is a unit test for request-log OS detection, but no integration-test targets. The repository currently has an existing `AppError::InternalServerError` dead-code warning, so `cargo clippy -- -D warnings` does not pass at present. Use the non-strict Clippy command for the baseline.
+There is a unit test for request-log OS detection, but no integration-test targets.
 
 ## Application architecture
 
 This is a small Axum HTTP binary, not a library crate.
 
 - `src/main.rs` loads `.env` with `dotenvy`, creates `AppState`, applies cross-cutting middleware to the router, binds a Tokio `TcpListener`, and starts `axum::serve`.
-- `src/app/` contains shared application state. `AppState` is currently a startup `Instant` used for uptime reporting.
+- `src/app/` contains shared application state. `AppState` holds the startup `Instant` and a shared SQLx SQLite connection pool.
 - `src/routes/` composes versioned API groups. Keep each API version's route aggregation in `src/routes/v1/routes.rs` or `src/routes/v2/routes.rs`; the top-level router mounts them under `/api/v1` and `/api/v2`.
-- `src/features/` is the feature-module boundary. The health feature is the current complete vertical slice:
+- `src/features/` is the feature-module boundary. Health and Todo are the current vertical slices:
   - `route.rs` defines feature-relative paths and attaches handlers.
   - `controller.rs` contains async request handlers.
   - `model.rs` contains response types serialized by Serde.
 - `src/error.rs` defines the Axum response mapping for application errors.
+- `src/migrations/` runs separate schema changes from one file per migration and initializes the SQLite Todo table at startup. The database is created as `todos.db` in the working directory.
 - `src/middlewares/` contains cross-cutting Axum middleware. The request logger and its `LogEntry` formatter are kept in separate modules; it appends method, path, client IP, inferred OS, status, and elapsed time to `logs/requests.log`. `main.rs` enables socket peer information for client IP logging. The router also uses `tower-http` compression, negotiating gzip when clients send `Accept-Encoding: gzip`.
-- `src/migrations/` is a placeholder and is not yet an implementation area.
 
 The shared state has type `Arc<AppState>` and is attached with `with_state` in `main.rs`. Feature routers should follow the established `Router<Arc<AppState>>` pattern.
 
 ## Routes and response conventions
 
 - The health endpoint is `GET /api/v1/health`; its feature route remains `/health` relative to the `/api/v1` group.
+- Todo CRUD endpoints are `GET/POST /api/v1/todos` and `GET/PUT/DELETE /api/v1/todos/{id}`. Todo JSON uses `id`, `title`, and `completed`.
 - It returns JSON with `status: "ok"` and a process uptime in whole seconds:
   `{"status":"ok","uptime_seconds":...}`
 - Unknown routes, including paths outside the versioned API groups, should return the centralized `AppError::NotFound` response.
