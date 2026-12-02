@@ -1,7 +1,8 @@
-mod create_todos;
+pub mod seeders;
+mod tables;
 
 use sqlx::SqlitePool;
 
 pub async fn run(pool: &SqlitePool) -> Result<(), sqlx::Error> {
-    create_todos::run(pool).await
+    tables::run(pool).await
 }

@@ -6,6 +6,8 @@
 - Build/check: `cargo check`
 - Build a runnable binary: `cargo build`
 - Start locally: `cargo run` (binds to `0.0.0.0:$APP_PORT`, default port `5000`)
+- Run database migrations only: `cargo run migrate`
+- Seed sample Todo data: `cargo run seed`
 - Run the full test suite: `cargo test`
 - Run one unit test by name: `cargo test <test_name>`
 - Run one integration test target: `cargo test --test <target_name>`
@@ -13,7 +15,7 @@
 - Check formatting: `cargo fmt --check`
 - Run Clippy: `cargo clippy --all-targets --all-features`
 
-There is a unit test for request-log OS detection, but no integration-test targets.
+Unit tests cover request-log OS detection and idempotent Todo seeding; there are no integration-test targets.
 
 ## Application architecture
 
@@ -27,7 +29,8 @@ This is a small Axum HTTP binary, not a library crate.
   - `controller.rs` contains async request handlers.
   - `model.rs` contains response types serialized by Serde.
 - `src/error.rs` defines the Axum response mapping for application errors.
-- `src/migrations/` runs separate schema changes from one file per migration and initializes the SQLite Todo table at startup. The database is created as `todos.db` in the working directory.
+- `src/migrations/` runs separate schema changes and initializes the SQLite Todo table at startup. Keep each table migration in its own file under `src/migrations/tables/`; seed modules live under `src/migrations/seeders/`. The database is created as `todos.db` in the working directory.
+- `cargo run seed` ensures the schema exists and inserts sample todos without duplicating them.
 - `src/middlewares/` contains cross-cutting Axum middleware. The request logger and its `LogEntry` formatter are kept in separate modules; it appends method, path, client IP, inferred OS, status, and elapsed time to `logs/requests.log`. `main.rs` enables socket peer information for client IP logging. The router also uses `tower-http` compression, negotiating gzip when clients send `Accept-Encoding: gzip`.
 
 The shared state has type `Arc<AppState>` and is attached with `with_state` in `main.rs`. Feature routers should follow the established `Router<Arc<AppState>>` pattern.
