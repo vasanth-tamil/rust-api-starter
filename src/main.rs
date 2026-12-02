@@ -1,12 +1,15 @@
+use axum::middleware;
 use std::sync::Arc;
 use std::time::Instant;
 use tokio::net::TcpListener;
+use tower_http::compression::CompressionLayer;
 
 mod app;
 mod error;
 mod features;
 mod middlewares;
 mod migrations;
+mod routes;
 
 use crate::app::state::AppState;
 
@@ -20,7 +23,10 @@ async fn main() {
         start_time: Instant::now(),
     });
 
-    let app = features::health::route::router().with_state(state);
+    let app = routes::router()
+        .layer(CompressionLayer::new())
+        .layer(middleware::from_fn(middlewares::request_logger))
+        .with_state(state);
 
     let listener = TcpListener::bind(&addr).await.unwrap();
     println!("Listening on http://{}", addr);
