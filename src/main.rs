@@ -55,7 +55,8 @@ async fn main() {
     }
 
     let app_port = std::env::var("APP_PORT").unwrap_or("5000".into());
-    let addr = format!("0.0.0.0:{app_port}");
+    let app_host = std::env::var("APP_HOST").unwrap_or("127.0.0.1".into());
+    let addr = format!("{app_host}:{app_port}");
 
     let state = Arc::new(AppState {
         start_time: Instant::now(),
